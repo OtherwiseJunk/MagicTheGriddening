@@ -219,11 +219,29 @@ describe("matchesConstraint", () => {
       ).toBe(false);
     });
 
-    it("does not match star power", () => {
+    it("does not match star power against a non-zero value", () => {
       const card = makeCard({ power: "*" });
       expect(
         matchesConstraint(card, new GameConstraint("Power 2", ConstraintType.Power, "pow:2")),
       ).toBe(false);
+    });
+
+    // Scryfall evaluates * as 0 for numeric comparisons (e.g. Mortivore matches pow:0)
+    it.each([
+      ["*", 0],
+      ["*²", 0],
+      ["1+*", 1],
+      ["2+*", 2],
+      ["*+1", 1],
+      ["7-*", 7],
+    ])("treats power %s as %i like Scryfall", (power, value) => {
+      const card = makeCard({ power });
+      expect(
+        matchesConstraint(
+          card,
+          new GameConstraint(`Power ${value}`, ConstraintType.Power, `pow:${value}`),
+        ),
+      ).toBe(true);
     });
   });
 

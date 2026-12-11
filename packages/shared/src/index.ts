@@ -29,4 +29,6 @@ export {
   makeArtistFilter,
   makeOracleFilter,
   matchesOracleTextQuery,
+  evaluateStat,
+  statEquals,
 } from "./constraints/registry";

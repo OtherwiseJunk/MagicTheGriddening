@@ -1,6 +1,6 @@
 import { type LocalCard } from "@/models/local-card";
 import { type GameConstraint, ConstraintType } from "@griddening/shared/types";
-import { matchesOracleTextQuery } from "@griddening/shared";
+import { matchesOracleTextQuery, statEquals } from "@griddening/shared";
 import BulkDataService from "@/services/bulk-data.service";
 
 const RARITY_MAP: Record<string, string> = {
@@ -56,9 +56,9 @@ export function matchesConstraint(card: LocalCard, constraint: GameConstraint): 
     case ConstraintType.ManaValue:
       return card.cmc === Number(scryfallQuery.slice(4));
     case ConstraintType.Power:
-      return card.power !== undefined && card.power === scryfallQuery.slice(4);
+      return statEquals(card.power, Number(scryfallQuery.slice(4)));
     case ConstraintType.Toughness:
-      return card.toughness !== undefined && card.toughness === scryfallQuery.slice(4);
+      return statEquals(card.toughness, Number(scryfallQuery.slice(4)));
     case ConstraintType.Artist:
       return card.artists.some((a) =>
         a.toLowerCase().includes(scryfallQuery.slice(2).toLowerCase()),

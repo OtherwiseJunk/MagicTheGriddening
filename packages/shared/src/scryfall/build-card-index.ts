@@ -93,6 +93,9 @@ export async function buildCardIndex(
   const nameToOracleId = new Map<string, string>();
   const deferredByName = new Map<string, DeferredPrinting>();
   const deferredLocalizedNames = new Map<string, Set<string>>();
+  // Scryfall's a: search matches digital-only printings, so their artists are credited to paper
+  // cards (by oracle_id). Digital printings never create cards or add sets/rarities.
+  const digitalArtists = new Map<string, Set<string>>();
   const setMap = new Map<string, LocalSet>();
 
   const mb = (n: number) => `${Math.round(n / 1024 / 1024)}MB`;
@@ -113,6 +116,16 @@ export async function buildCardIndex(
     }
 
     if (card.layout && NON_GAMEPLAY_LAYOUTS.has(card.layout)) return;
+
+    if (!(card.games?.includes("paper") ?? false)) {
+      const digitalArtist = card.artist ?? card.card_faces?.[0]?.artist;
+      if ((card.lang ?? "en") === "en" && card.oracle_id && digitalArtist) {
+        const existing = digitalArtists.get(card.oracle_id);
+        if (!existing) digitalArtists.set(flat(card.oracle_id), new Set([flat(digitalArtist)]));
+        else if (!existing.has(digitalArtist)) existing.add(flat(digitalArtist));
+      }
+      return;
+    }
 
     if ((card.lang ?? "en") !== "en") {
       if (card.oracle_id) {
@@ -164,7 +177,7 @@ export async function buildCardIndex(
         });
       }
     }
-  });
+  }, { includeDigital: true });
 
   // Merge null-oracle_id English printings into their canonical entry by name.
   deferredByName.forEach((deferred, name) => {
@@ -175,6 +188,12 @@ export async function buildCardIndex(
     deferred.artists.forEach((a) => entry.artists.add(a));
     deferred.sets.forEach((s) => entry.sets.add(s));
     deferred.rarities.forEach((r) => entry.rarities.add(r));
+  });
+
+  digitalArtists.forEach((artists, oracleId) => {
+    const entry = byOracle.get(oracleId);
+    if (!entry) return;
+    artists.forEach((a) => entry.artists.add(a));
   });
 
   // Merge non-English names into their canonical entry.

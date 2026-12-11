@@ -318,16 +318,28 @@ export const manaValueConstraints: GameConstraint[] = Array.from({ length: 9 }, 
   return constraint;
 });
 
+// Mirrors Scryfall's pow/tou comparisons: *, *² and ? count as 0 and +/- is evaluated ("7-*" is 7).
+export function evaluateStat(stat: string | undefined): number | undefined {
+  if (stat === undefined) return undefined;
+  const normalized = stat.replace(/\*²|\*|\?/g, "0");
+  if (!/^[+-]?\d+(\.\d+)?([+-]\d+(\.\d+)?)*$/.test(normalized)) return undefined;
+  return (normalized.match(/[+-]?\d+(\.\d+)?/g) ?? []).reduce((sum, term) => sum + Number(term), 0);
+}
+
+export function statEquals(stat: string | undefined, value: number): boolean {
+  return evaluateStat(stat) === value;
+}
+
 export const toughnessConstraints: GameConstraint[] = Array.from({ length: 10 }, (_, index) => {
   const value = index + 1;
   const constraint = new GameConstraint(`Toughness ${value}`, ConstraintType.Toughness, `tou:${value}`);
-  constraint.localFilter = (card) => card.toughness === String(value);
+  constraint.localFilter = (card) => statEquals(card.toughness, value);
   return constraint;
 });
 
 export const powerConstraints: GameConstraint[] = Array.from({ length: 11 }, (_, index) => {
   const constraint = new GameConstraint(`Power ${index}`, ConstraintType.Power, `pow:${index}`);
-  constraint.localFilter = (card) => card.power === String(index);
+  constraint.localFilter = (card) => statEquals(card.power, index);
   return constraint;
 });
 

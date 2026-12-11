@@ -212,6 +212,12 @@ describe("power constraint local filters", () => {
     expect(pow5.localFilter!(makeCard({ power: "4" }))).toBe(false);
     expect(pow5.localFilter!(makeCard({ power: undefined }))).toBe(false);
   });
+
+  it("evaluates * as 0 like Scryfall (Mortivore matches pow:0)", () => {
+    expect(pow0.localFilter!(makeCard({ power: "*" }))).toBe(true);
+    expect(pow0.localFilter!(makeCard({ power: "1+*" }))).toBe(false);
+    expect(pow5.localFilter!(makeCard({ power: "*" }))).toBe(false);
+  });
 });
 
 describe("toughness constraint local filters", () => {
@@ -233,6 +239,12 @@ describe("toughness constraint local filters", () => {
   it("tou:4 matches creatures with toughness 4", () => {
     expect(tou4.localFilter!(makeCard({ toughness: "4" }))).toBe(true);
     expect(tou4.localFilter!(makeCard({ toughness: "5" }))).toBe(false);
+  });
+
+  it("evaluates * expressions like Scryfall", () => {
+    expect(tou1.localFilter!(makeCard({ toughness: "1+*" }))).toBe(true);
+    expect(tou1.localFilter!(makeCard({ toughness: "*+1" }))).toBe(true);
+    expect(tou1.localFilter!(makeCard({ toughness: "*" }))).toBe(false);
   });
 });
 

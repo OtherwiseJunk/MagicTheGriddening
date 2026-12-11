@@ -205,6 +205,28 @@ describe("buildCardIndex behavior matrix", () => {
     expect(cards.map((c) => c.name)).toEqual(["Paper Card"]);
   });
 
+  // Scryfall's a: search includes digital printings (e.g. Chris Rahn's MTGO-only Black Lotus)
+  it.each([
+    ["after", false],
+    ["before", true],
+  ])("credits artists from digital printings streamed %s the paper printing", async (_, digitalFirst) => {
+    const paper = card({ oracle_id: "lotus", name: "Black Lotus", artist: "Christopher Rush", set: "lea", rarity: "rare" });
+    const digital = card({
+      oracle_id: "lotus",
+      name: "Black Lotus",
+      artist: "Chris Rahn",
+      set: "vma",
+      rarity: "bonus",
+      games: ["mtgo"],
+    });
+    const { cards, sets } = await indexOf(digitalFirst ? [digital, paper] : [paper, digital]);
+    expect(cards).toHaveLength(1);
+    expect(cards[0].artists.sort()).toEqual(["Chris Rahn", "Christopher Rush"]);
+    expect(cards[0].sets).toEqual(["lea"]);
+    expect(cards[0].rarities).toEqual(["rare"]);
+    expect(sets.map((s) => s.code)).toEqual(["lea"]);
+  });
+
   it("returns a deduplicated set list built from English printings", async () => {
     const { sets } = await indexOf([
       card({ oracle_id: "a", name: "A", set: "lea", set_name: "Alpha", set_type: "core" }),
